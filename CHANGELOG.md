@@ -1,0 +1,31 @@
+# Changelog
+
+## 1.3.1 (2026-12-29)
+
+Fixes from Automus independent verification of 1.3.0:
+- C10: incremental manifest entries carry forward when a chat has no new
+  messages (and for chats not selected), so `last_event_id` is not lost.
+- B8: string "false"/"no"/"0" markers no longer parse as True.
+- A2: reserved Windows names with extensions (CON.txt) are neutralised
+  in Python and C#.
+- A3: overwrite guard also triggers on existing export files, not only
+  manifest.json.
+- A5: C# pinned text reads only inside the pin object (Python parity).
+- C9: HTML quote no longer duplicated; media src URL-encoded.
+- REPORT.md version updated.
+
+## 1.3.0 (2026-12-29)
+Selected one-by-one by the owner (A1-D11):
+- A1 CSV formula-injection guard (Python + C#)
+- A2 Windows reserved filename guard (Python + C#)
+- A3 overwrite warning / --overwrite (Python CLI + UI)
+- A4 search LIKE wildcard escape (Python)
+- A5 pinned-message text parity (C#)
+- B6 schema 83+ reactions export, defensive column detection (Python)
+- B7 opt-in media copy --copy-media / UI checkbox (Python)
+- B8 reply/quote, forwarded, edited markers from Info JSON (Python)
+- C9 HTML export format (Python + C#)
+- C10 incremental export --incremental / UI checkbox (Python)
+- D11 streaming writers, no whole-chat list (Python)
+Tests: 19/19 Python unit tests pass. C# changes are uncompiled here
+(no .NET SDK in this VM); rebuild the exe on Windows to verify.
