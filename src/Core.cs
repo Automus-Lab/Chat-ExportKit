@@ -175,7 +175,7 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.4";
+        public const string Version = "1.3.5";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
         public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
             "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
@@ -665,7 +665,8 @@ namespace ViberExportTool
             OpenedHistory opened, List<Chat> chats, string outDir,
             List<string> formats, long? sinceMs, long? untilMs,
             Action<Chat, int, int, int> progress, bool copyMedia = false,
-            bool incremental = false, bool overwrite = false)
+            bool incremental = false, bool overwrite = false,
+            string search = null, bool mediaOnly = false)
         {
             string manifestPath = Path.Combine(outDir, "manifest.json");
             var prevLast = new Dictionary<long, long>();
@@ -702,7 +703,8 @@ namespace ViberExportTool
             foreach (var chat in chats)
             {
                 index++;
-                var messages = opened.History.Messages(chat.Id, sinceMs, untilMs);
+                var messages = opened.History.Messages(chat.Id, sinceMs, untilMs,
+                    search, mediaOnly);
                 long prevId;
                 if (incremental && prevLast.TryGetValue(chat.Id, out prevId))
                     messages = messages.Where(m => m.EventId > prevId).ToList();
@@ -1143,7 +1145,8 @@ namespace ViberExportTool
             return chats;
         }
 
-        public List<Message> Messages(long chatId, long? sinceMs, long? untilMs)
+        public List<Message> Messages(long chatId, long? sinceMs, long? untilMs,
+                                      string search = null, bool mediaOnly = false)
         {
             string sql = Schema == "83+"
                 ? "SELECT e.EventID, e.Token, e.TimeStamp, e.Direction, e.ContactID, " +
@@ -1157,6 +1160,14 @@ namespace ViberExportTool
             var args = new List<object> { chatId };
             if (sinceMs.HasValue) { sql += " AND e.TimeStamp >= ?"; args.Add(sinceMs.Value); }
             if (untilMs.HasValue) { sql += " AND e.TimeStamp < ?"; args.Add(untilMs.Value); }
+            if (!string.IsNullOrEmpty(search))
+            {
+                string col = Schema == "69" ? "m.Body" : "e.Body";
+                sql += " AND " + col + " LIKE ? ESCAPE '\\'";
+                string esc = search.Replace("\\", "\\\\")
+                    .Replace("%", "\\%").Replace("_", "\\_");
+                args.Add("%" + esc + "%");
+            }
             sql += " ORDER BY e.TimeStamp, e.EventID";
             var outMessages = new List<Message>();
             foreach (var row in _db.Query(sql, args.ToArray()))
@@ -1180,6 +1191,9 @@ namespace ViberExportTool
                     SenderNumber = label[1],
                     PayloadPath = Str(row, "PayloadPath")
                 };
+                if (mediaOnly && !(typeCode == 2 || typeCode == 3 ||
+                    typeCode == 6 || typeCode == 7 || typeCode == 11))
+                    continue;
                 msg.Text = Render(msg, row);
                 ParseMarkers(msg, Str(row, "Info"));
                 foreach (string key in new[] { msg.EventId.ToString(), msg.Token })

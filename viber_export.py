@@ -55,7 +55,7 @@ except Exception:  # pragma: no cover - tzdata missing on some Windows installs
 
     YANGON = timezone(timedelta(hours=6, minutes=30), name="Asia/Yangon")
 
-VERSION = "1.3.4"
+VERSION = "1.3.5"
 SQLITE_MAGIC = b"SQLite format 3\x00"
 NONCE_LEN = 12
 LOCK_BYTE = 0x4000_0000  # SQLite PENDING_BYTE; its page holds no data
@@ -1405,7 +1405,7 @@ def _resolve_media(payload_path: str, profile) -> Path | None:
 def export_chats(history, decrypted, profile, chats, out_dir, formats,
                  since=None, until=None, search=None, include_empty=False,
                  progress=None, copy_media=False, incremental=False,
-                 overwrite=False):
+                 overwrite=False, media_only=False):
     """Export selected chats; returns the manifest dict. Used by CLI + UI.
     progress(chat, message_count, index, total_chats) is called per chat.
     Streaming (D11); optional media copy (B7), incremental (C10),
@@ -1445,6 +1445,8 @@ def export_chats(history, decrypted, profile, chats, out_dir, formats,
         for msg in history.iter_messages(chat.chat_id, since, until,
                                          search):
             if incremental and (msg.event_id or 0) <= last_id:
+                continue
+            if media_only and msg.type_code not in (2, 3, 6, 7, 11):
                 continue
             if writers is None:
                 writers = _ChatWriters(out_dir, base, chat, formats)
@@ -1523,7 +1525,8 @@ def cmd_export(args) -> int:
             since=_parse_date(args.since) if args.since else None,
             until=_parse_date(args.until, end=True) if args.until else None,
             search=args.search, include_empty=args.include_empty,
-            copy_media=args.copy_media, incremental=args.incremental,
+            copy_media=args.copy_media or args.media_only,
+            media_only=args.media_only, incremental=args.incremental,
             overwrite=overwrite,
             progress=lambda chat, n, i, total: print(
                 f"  {chat.name}: {n} messages"))
@@ -1581,6 +1584,9 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("--copy-media", action="store_true",
                         help="copy photo/video/file payloads into "
                              "media/ beside the export")
+    export.add_argument("--media-only", action="store_true",
+                        help="export only photo/video/voice/file messages "
+                             "(implies --copy-media)")
     export.add_argument("--incremental", action="store_true",
                         help="only export messages newer than the "
                              "previous manifest in --out")

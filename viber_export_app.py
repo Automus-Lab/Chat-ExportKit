@@ -112,6 +112,24 @@ class App(tk.Tk):
         ttk.Checkbutton(opts, text="Incremental (only new messages)",
                         variable=self.incremental_var).grid(
             row=1, column=2, columnspan=3, padx=6, pady=4, sticky="w")
+        self.media_only_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(opts, text="Media only (photos/videos/files)",
+                        variable=self.media_only_var).grid(
+            row=1, column=5, columnspan=3, padx=6, pady=4, sticky="w")
+        ttk.Label(opts, text="Keyword:").grid(row=2, column=0, padx=(6, 4))
+        self.keyword_var = tk.StringVar()
+        ttk.Entry(opts, textvariable=self.keyword_var, width=24).grid(
+            row=2, column=1, columnspan=2, sticky="w")
+        ttk.Label(opts, text="Date preset:").grid(
+            row=2, column=3, padx=(16, 4))
+        self.preset_var = tk.StringVar(value="All time")
+        preset = ttk.Combobox(
+            opts, textvariable=self.preset_var, state="readonly", width=14,
+            values=["All time", "Last 30 days", "Last 90 days",
+                    "This year"])
+        preset.grid(row=2, column=4, sticky="w")
+        preset.bind("<<ComboboxSelected>>",
+                    lambda *_: self._apply_preset())
 
         out = ttk.Frame(self)
         out.pack(fill="x", **pad)
@@ -284,6 +302,21 @@ class App(tk.Tk):
         self._set_status("Loading chats...")
         self._run_worker(work)
 
+    def _apply_preset(self):
+        from datetime import timedelta
+        now = datetime.now(core.YANGON)
+        preset = self.preset_var.get()
+        if preset == "Last 30 days":
+            since = now - timedelta(days=30)
+        elif preset == "Last 90 days":
+            since = now - timedelta(days=90)
+        elif preset == "This year":
+            since = now.replace(month=1, day=1)
+        else:
+            self.since_var.set("")
+            return
+        self.since_var.set(since.strftime("%Y-%m-%d"))
+
     def export_selected(self):
         if self.history is None:
             messagebox.showwarning(APP_NAME, "Chats are not loaded yet.")
@@ -326,7 +359,10 @@ class App(tk.Tk):
                 manifest = core.export_chats(
                     history, decrypted, profile, selected, out_dir, formats,
                     since=since, until=until, progress=progress,
-                    copy_media=self.copy_media_var.get(),
+                    search=self.keyword_var.get().strip() or None,
+                    media_only=self.media_only_var.get(),
+                    copy_media=(self.copy_media_var.get()
+                                or self.media_only_var.get()),
                     incremental=self.incremental_var.get(),
                     overwrite=overwrite)
                 self.events.put(("exported",

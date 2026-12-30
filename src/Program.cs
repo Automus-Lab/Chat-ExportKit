@@ -34,6 +34,9 @@ namespace ViberExportTool
         private readonly CheckBox _fmtHtml = new CheckBox { Text = "HTML" };
         private readonly CheckBox _copyMedia = new CheckBox { Text = "Copy media (photos/files)", Checked = true };
         private readonly CheckBox _incremental = new CheckBox { Text = "Incremental" };
+        private readonly CheckBox _mediaOnly = new CheckBox { Text = "Media only" };
+        private readonly TextBox _keyword = new TextBox();
+        private readonly ComboBox _preset = new ComboBox();
         private readonly TextBox _since = new TextBox();
         private readonly TextBox _until = new TextBox();
         private readonly TextBox _outDir = new TextBox();
@@ -101,7 +104,7 @@ namespace ViberExportTool
             };
             Controls.Add(_list);
 
-            var opts = new GroupBox { Text = "Export options", Height = 64 };
+            var opts = new GroupBox { Text = "Export options", Height = 70 };
             opts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _fmtTxt.Location = new Point(10, 20); _fmtTxt.Width = 60;
             _fmtJsonl.Location = new Point(76, 20); _fmtJsonl.Width = 70;
@@ -113,6 +116,18 @@ namespace ViberExportTool
             _until.Location = new Point(585, 20); _until.Width = 100;
             _copyMedia.Location = new Point(695, 20); _copyMedia.Width = 190;
             _incremental.Location = new Point(695, 38); _incremental.Width = 110;
+            _mediaOnly.Location = new Point(805, 38); _mediaOnly.Width = 100;
+            var keywordLabel = new Label { Text = "Keyword:", Location = new Point(10, 41), AutoSize = true };
+            _keyword.Location = new Point(70, 38); _keyword.Width = 180;
+            var presetLabel = new Label { Text = "Preset:", Location = new Point(260, 41), AutoSize = true };
+            _preset.Location = new Point(310, 38); _preset.Width = 130;
+            _preset.DropDownStyle = ComboBoxStyle.DropDownList;
+            _preset.Items.AddRange(new object[]
+                { "All time", "Last 30 days", "Last 90 days", "This year" });
+            _preset.SelectedIndex = 0;
+            _preset.SelectedIndexChanged += (s, e) => ApplyPreset();
+            opts.Controls.AddRange(new Control[]
+                { keywordLabel, _keyword, presetLabel, _preset, _mediaOnly });
             opts.Controls.AddRange(new Control[]
                 { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until, _copyMedia, _incremental });
             Controls.Add(opts);
@@ -276,6 +291,18 @@ namespace ViberExportTool
             finally { SetBusy(false); }
         }
 
+        private void ApplyPreset()
+        {
+            var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
+                Engine.Yangon);
+            DateTime? since = _preset.SelectedIndex == 1 ? now.AddDays(-30)
+                : _preset.SelectedIndex == 2 ? now.AddDays(-90)
+                : _preset.SelectedIndex == 3
+                    ? new DateTime(now.Year, 1, 1) : (DateTime?)null;
+            _since.Text = since.HasValue
+                ? since.Value.ToString("yyyy-MM-dd") : "";
+        }
+
         private static long? ParseDate(string text, bool end)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -348,7 +375,10 @@ namespace ViberExportTool
                             _progress.Value = index;
                         }));
                         Log("  " + chat.Name + ": " + count + " messages");
-                    }, _copyMedia.Checked, _incremental.Checked, overwrite));
+                    }, _copyMedia.Checked || _mediaOnly.Checked,
+                    _incremental.Checked, overwrite,
+                    _keyword.Text.Trim().Length > 0 ? _keyword.Text.Trim() : null,
+                    _mediaOnly.Checked));
                 string done = "Exported " + result["total_messages"] +
                               " messages from " + result["chats_exported"] +
                               " chat(s) to:\n" + Path.GetFullPath(outDir);

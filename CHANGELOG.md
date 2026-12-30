@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.5
+- Keyword message search export, date presets (Last 30/90 days, This year), media-only export (implies copy media) in exe + Python UI; CLI --media-only.
+
 ## 1.3.4
 - Exe parity 1-4: reactions (B6), reply/forwarded/edited markers (B8), incremental export with manifest carry-forward (C10), overwrite guard with confirm dialog (A3).
 
