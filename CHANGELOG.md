@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- Exe: copy media (photos/videos/files) checkbox, on by default; media/ folder beside export, embedded in HTML, media_file in JSONL/CSV, media_copied in manifest (B7 parity with Python).
+
 ## 1.3.1 (2026-12-29)
 
 Fixes from Automus independent verification of 1.3.0:

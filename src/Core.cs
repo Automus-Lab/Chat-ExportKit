@@ -151,6 +151,7 @@ namespace ViberExportTool
         public long EventId; public string Token; public long TsMs;
         public int Direction; public int TypeCode; public string Sender;
         public string SenderNumber; public string Text; public string PayloadPath;
+        public string MediaFile = "";
     }
 
     public class Profile
@@ -172,7 +173,7 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.1";
+        public const string Version = "1.3.2";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
         public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
             "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
@@ -661,7 +662,7 @@ namespace ViberExportTool
         public static Dictionary<string, object> ExportChats(
             OpenedHistory opened, List<Chat> chats, string outDir,
             List<string> formats, long? sinceMs, long? untilMs,
-            Action<Chat, int, int, int> progress)
+            Action<Chat, int, int, int> progress, bool copyMedia = false)
         {
             Directory.CreateDirectory(outDir);
             var manifestChats = new List<string>();
@@ -674,6 +675,24 @@ namespace ViberExportTool
                 if (messages.Count > 0)
                 {
                     string baseName = SafeFilename(chat.Name, chat.Id);
+                    int mediaCopied = 0;
+                    if (copyMedia)
+                    {
+                        foreach (var m in messages)
+                        {
+                            string src = ResolveMedia(m.PayloadPath, opened.Profile);
+                            if (src == null) continue;
+                            string mediaDir = Path.Combine(outDir, "media", baseName);
+                            Directory.CreateDirectory(mediaDir);
+                            string destName = m.EventId + "_" +
+                                Regex.Replace(Path.GetFileName(src),
+                                    @"[\\/:*?""<>|\x00-\x1f]", "_");
+                            string dest = Path.Combine(mediaDir, destName);
+                            if (!File.Exists(dest)) File.Copy(src, dest);
+                            m.MediaFile = "media/" + baseName + "/" + destName;
+                            mediaCopied++;
+                        }
+                    }
                     var files = new List<string>();
                     foreach (string fmt in formats)
                     {
@@ -689,6 +708,7 @@ namespace ViberExportTool
                         ", \"name\": \"" + JsonEscape(chat.Name) + "\"" +
                         ", \"kind\": \"" + chat.Kind + "\"" +
                         ", \"messages\": " + messages.Count +
+                        ", \"media_copied\": " + mediaCopied +
                         ", \"files\": [" + string.Join(", ",
                             files.Select(f => "\"" + JsonEscape(f) + "\"")) + "]}");
                     total += messages.Count;
@@ -718,6 +738,25 @@ namespace ViberExportTool
                 { "total_messages", total },
                 { "chats_exported", manifestChats.Count }
             };
+        }
+
+        private static string ResolveMedia(string payloadPath, Profile profile)
+        {
+            if (string.IsNullOrEmpty(payloadPath)) return null;
+            var candidates = new List<string> { payloadPath };
+            if (profile != null && !string.IsNullOrEmpty(profile.DbPath))
+            {
+                string baseDir = Path.GetDirectoryName(profile.DbPath);
+                candidates.Add(Path.Combine(baseDir, payloadPath));
+                string parent = Path.GetDirectoryName(baseDir);
+                if (parent != null) candidates.Add(Path.Combine(parent, payloadPath));
+                candidates.Add(Path.Combine(baseDir, Path.GetFileName(payloadPath)));
+            }
+            foreach (string cand in candidates)
+            {
+                try { if (File.Exists(cand)) return cand; } catch { }
+            }
+            return null;
         }
 
         private static void WriteTxt(string path, Chat chat, List<Message> messages)
@@ -761,7 +800,8 @@ namespace ViberExportTool
                   .Append(", \"type\": \"").Append(type).Append("\"")
                   .Append(", \"type_code\": ").Append(m.TypeCode)
                   .Append(", \"text\": \"").Append(JsonEscape(m.Text)).Append("\"")
-                  .Append(", \"payload_path\": \"").Append(JsonEscape(m.PayloadPath)).Append("\"}")
+                  .Append(", \"payload_path\": \"").Append(JsonEscape(m.PayloadPath)).Append("\"")
+                  .Append(", \"media_file\": \"").Append(JsonEscape(m.MediaFile)).Append("\"}")
                   .AppendLine();
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
@@ -770,7 +810,7 @@ namespace ViberExportTool
         private static void WriteCsv(string path, Chat chat, List<Message> messages)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("time_yangon,sender,sender_number,direction,type,text");
+            sb.AppendLine("time_yangon,sender,sender_number,direction,type,text,media_file");
             foreach (var m in messages)
             {
                 string type;
@@ -779,7 +819,7 @@ namespace ViberExportTool
                 {
                     YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss"),
                     CsvField(m.Sender), CsvField(m.SenderNumber),
-                    m.Direction == 1 ? "out" : "in", type, CsvField(m.Text)
+                    m.Direction == 1 ? "out" : "in", type, CsvField(m.Text), CsvField(m.MediaFile)
                 }));
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
@@ -789,6 +829,25 @@ namespace ViberExportTool
         {
             return (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;")
                 .Replace(">", "&gt;").Replace("\"", "&quot;");
+        }
+
+        private static string MediaHtml(string mediaFile)
+        {
+            if (string.IsNullOrEmpty(mediaFile)) return "";
+            string rel = string.Join("/", mediaFile.Split('/')
+                .Select(seg => Uri.EscapeDataString(seg)));
+            string low = mediaFile.ToLowerInvariant();
+            if (low.EndsWith(".jpg") || low.EndsWith(".jpeg") ||
+                low.EndsWith(".png") || low.EndsWith(".gif") ||
+                low.EndsWith(".webp"))
+                return "<br><img src=\"" + rel + "\">";
+            if (low.EndsWith(".mp4") || low.EndsWith(".mov") ||
+                low.EndsWith(".webm"))
+                return "<br><video controls src=\"" + rel + "\"></video>";
+            if (low.EndsWith(".mp3") || low.EndsWith(".ogg") ||
+                low.EndsWith(".m4a") || low.EndsWith(".wav"))
+                return "<br><audio controls src=\"" + rel + "\"></audio>";
+            return "<br><a href=\"" + rel + "\">" + HtmlEscape(mediaFile) + "</a>";
         }
 
         private static void WriteHtml(string path, Chat chat,
@@ -813,7 +872,8 @@ namespace ViberExportTool
                     YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
                     "</span> <span class=\"s\">" + HtmlEscape(m.Sender) +
                     "</span><br>" +
-                    HtmlEscape(m.Text).Replace("\n", "<br>") + "</div>");
+                    HtmlEscape(m.Text).Replace("\n", "<br>") +
+                    MediaHtml(m.MediaFile) + "</div>");
             }
             sb.AppendLine("</body></html>");
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));

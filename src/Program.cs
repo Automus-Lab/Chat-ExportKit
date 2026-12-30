@@ -31,6 +31,7 @@ namespace ViberExportTool
         private readonly CheckBox _fmtJsonl = new CheckBox { Text = "JSONL", Checked = true };
         private readonly CheckBox _fmtCsv = new CheckBox { Text = "CSV" };
         private readonly CheckBox _fmtHtml = new CheckBox { Text = "HTML" };
+        private readonly CheckBox _copyMedia = new CheckBox { Text = "Copy media (photos/files)", Checked = true };
         private readonly TextBox _since = new TextBox();
         private readonly TextBox _until = new TextBox();
         private readonly TextBox _outDir = new TextBox();
@@ -101,8 +102,9 @@ namespace ViberExportTool
             _since.Location = new Point(430, 20); _since.Width = 100;
             var untilLabel = new Label { Text = "Until:", Location = new Point(545, 23), AutoSize = true };
             _until.Location = new Point(585, 20); _until.Width = 100;
+            _copyMedia.Location = new Point(695, 20); _copyMedia.Width = 190;
             opts.Controls.AddRange(new Control[]
-                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until });
+                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until, _copyMedia });
             Controls.Add(opts);
 
             var outLabel = new Label { Text = "Output folder:", AutoSize = true };
@@ -320,7 +322,7 @@ namespace ViberExportTool
                             _progress.Value = index;
                         }));
                         Log("  " + chat.Name + ": " + count + " messages");
-                    }));
+                    }, _copyMedia.Checked));
                 string done = "Exported " + result["total_messages"] +
                               " messages from " + result["chats_exported"] +
                               " chat(s) to:\n" + Path.GetFullPath(outDir);
