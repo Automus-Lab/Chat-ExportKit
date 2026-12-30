@@ -65,6 +65,13 @@ class App(tk.Tk):
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *_: self._refresh_rows())
         ttk.Entry(bar, textvariable=self.search_var, width=28).pack(side="left")
+        self.kind_var = tk.StringVar(value="All chats")
+        kind_box = ttk.Combobox(
+            bar, textvariable=self.kind_var, state="readonly", width=12,
+            values=["All chats", "Personal", "Group", "Community"])
+        kind_box.pack(side="left", padx=(8, 0))
+        kind_box.bind("<<ComboboxSelected>>",
+                      lambda *_: self._refresh_rows())
 
         columns = ("check", "name", "kind", "messages", "last")
         self.tree = ttk.Treeview(self, columns=columns, show="headings",
@@ -162,9 +169,11 @@ class App(tk.Tk):
 
     def _visible_chats(self):
         needle = self.search_var.get().strip().lower()
-        if not needle:
-            return self.chats
-        return [c for c in self.chats if needle in c.name.lower()]
+        kind = {"Personal": "direct", "Group": "group",
+                "Community": "community"}.get(self.kind_var.get())
+        return [c for c in self.chats
+                if (kind is None or c.kind == kind)
+                and (not needle or needle in c.name.lower())]
 
     def _refresh_rows(self):
         self.tree.delete(*self.tree.get_children())

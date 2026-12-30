@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.3
+- Chat list filter: All chats / Personal / Group / Community (exe + Python UI), combined with search.
+
 ## 1.3.2
 - Exe: copy media (photos/videos/files) checkbox, on by default; media/ folder beside export, embedded in HTML, media_file in JSONL/CSV, media_copied in manifest (B7 parity with Python).
 

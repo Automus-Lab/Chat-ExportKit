@@ -26,6 +26,7 @@ namespace ViberExportTool
     {
         private readonly Label _status = new Label();
         private readonly TextBox _search = new TextBox();
+        private readonly ComboBox _kindFilter = new ComboBox();
         private readonly ListView _list = new ListView();
         private readonly CheckBox _fmtTxt = new CheckBox { Text = "TXT", Checked = true };
         private readonly CheckBox _fmtJsonl = new CheckBox { Text = "JSONL", Checked = true };
@@ -72,7 +73,14 @@ namespace ViberExportTool
             var searchLabel = new Label { Text = "Search:", Location = new Point(335, 52), AutoSize = true };
             _search.Location = new Point(390, 48); _search.Width = 240;
             _search.TextChanged += (s, e) => RefreshRows();
-            Controls.AddRange(new Control[] { reload, all, none, searchLabel, _search });
+            _kindFilter.Location = new Point(640, 48); _kindFilter.Width = 130;
+            _kindFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+            _kindFilter.Items.AddRange(new object[]
+                { "All chats", "Personal", "Group", "Community" });
+            _kindFilter.SelectedIndex = 0;
+            _kindFilter.SelectedIndexChanged += (s, e) => RefreshRows();
+            Controls.AddRange(new Control[]
+                { reload, all, none, searchLabel, _search, _kindFilter });
 
             _list.Location = new Point(10, 84);
             _list.Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
@@ -191,8 +199,13 @@ namespace ViberExportTool
         private List<Chat> VisibleChats()
         {
             string needle = _search.Text.Trim().ToLowerInvariant();
-            return needle.Length == 0 ? _chats
-                : _chats.Where(c => c.Name.ToLowerInvariant().Contains(needle)).ToList();
+            string kind = _kindFilter.SelectedIndex == 1 ? "direct"
+                : _kindFilter.SelectedIndex == 2 ? "group"
+                : _kindFilter.SelectedIndex == 3 ? "community" : null;
+            return _chats.Where(c =>
+                (kind == null || c.Kind == kind) &&
+                (needle.Length == 0 ||
+                 c.Name.ToLowerInvariant().Contains(needle))).ToList();
         }
 
         private void RefreshRows()

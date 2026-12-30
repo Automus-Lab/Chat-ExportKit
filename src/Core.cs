@@ -173,7 +173,7 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.2";
+        public const string Version = "1.3.3";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
         public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
             "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
