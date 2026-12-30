@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.8
+- Fix Export options group overlapping Output folder row (seen in real-PC screenshot).
+
 ## 1.3.7
 - Portable exe UI refined: two-row export options (no overlap), version in title, anchored search/filter. README updated; keyword/media-only tests added.
 

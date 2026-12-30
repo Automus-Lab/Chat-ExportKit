@@ -188,8 +188,8 @@ namespace ViberExportTool
             int w = ClientSize.Width, h = ClientSize.Height;
             _status.Location = new Point(w - _status.Width - 12, 16);
             _list.Width = w - 20;
-            _list.Height = h - 84 - 241;
-            opts.Location = new Point(10, h - 238);
+            _list.Height = h - 84 - 262;
+            opts.Location = new Point(10, h - 259);
             opts.Width = w - 20;
             outLabel.Location = new Point(10, h - 168);
             _outDir.Location = new Point(105, h - 172);

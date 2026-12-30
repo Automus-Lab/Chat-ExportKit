@@ -1,6 +1,6 @@
 # Chat Export Kit — Viber Export Tool
 
-Version 1.3.7. Portable: download `ViberExportTool.exe` from Releases,
+Version 1.3.8. Portable: download `ViberExportTool.exe` from Releases,
 double-click, tick chats, Export. No install.
 
 Read-only export of your own Viber Desktop history to plain txt,
