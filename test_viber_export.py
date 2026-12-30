@@ -133,8 +133,8 @@ def make_history_db(path: Path, schema83: bool):
         CREATE TABLE ChatRelation (ChatID INTEGER, ContactID INTEGER,
             PGRole INTEGER);
         INSERT INTO Contact VALUES (1, 'Owner', '', '959111111111', 'm1');
-        INSERT INTO Contact VALUES (2, 'Team NOC', '', '959222222222', 'm2');
-        INSERT INTO ChatInfo VALUES (10, 'Team Installation', 'tok10', 4, 255);
+        INSERT INTO Contact VALUES (2, 'Contact Name', '', '959222222222', 'm2');
+        INSERT INTO ChatInfo VALUES (10, 'Group Chat', 'tok10', 4, 255);
         INSERT INTO ChatInfo VALUES (11, '', '', 0, 255);
         INSERT INTO ChatRelation VALUES (10, 1, 2), (10, 2, 1),
                                         (11, 1, 1), (11, 2, 1);
@@ -190,13 +190,13 @@ class TestExport(unittest.TestCase):
                 chats = history.chats()
                 self.assertEqual(len(chats), 2)
                 group = [c for c in chats if c.chat_id == 10][0]
-                self.assertEqual(group.name, "Team Installation")
+                self.assertEqual(group.name, "Group Chat")
                 self.assertEqual(group.kind, "group")
                 direct = [c for c in chats if c.chat_id == 11][0]
-                self.assertEqual(direct.name, "Team NOC")
+                self.assertEqual(direct.name, "Contact Name")
                 messages = history.messages(10)
                 self.assertEqual(len(messages), 2)
-                self.assertEqual(messages[0].sender, "Team NOC")
+                self.assertEqual(messages[0].sender, "Contact Name")
                 self.assertEqual(messages[0].text, "Install done FAT-12")
                 self.assertEqual(messages[1].sender, "Owner")
                 self.assertIn("[Photo: photo.jpg]" if schema83
@@ -207,7 +207,7 @@ class TestExport(unittest.TestCase):
                 jsonl = Path(tmp) / "out.jsonl"
                 vx.write_jsonl(jsonl, group, messages)
                 first = json.loads(jsonl.read_text().splitlines()[0])
-                self.assertEqual(first["chat_name"], "Team Installation")
+                self.assertEqual(first["chat_name"], "Group Chat")
             finally:
                 history.close()
 
@@ -411,7 +411,7 @@ class TestFixes131(unittest.TestCase):
     def test_html_quote_not_duplicated_and_media_encoded(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            chat = vx.Chat(chat_id=10, name="Team Installation",
+            chat = vx.Chat(chat_id=10, name="Group Chat",
                            kind="group", message_count=1, last_ts=0)
             msg = vx.Message(event_id=1, token="t", ts_ms=1767000000000,
                              direction=0, type_code=1, sender="A",

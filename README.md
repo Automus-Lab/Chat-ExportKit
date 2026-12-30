@@ -66,8 +66,8 @@ fallback and command-line tool; both produce the same output format.
 py viber_export.py info
 py viber_export.py list
 py viber_export.py export --all
-py viber_export.py export --chat "Team Chat"
-py viber_export.py export --chat "Team Chat" --since 2026-12-01 --until 2026-12-31
+py viber_export.py export --chat "Group Name"
+py viber_export.py export --chat "Group Name" --since 2026-12-01 --until 2026-12-31
 py viber_export.py export --all --format txt,jsonl,csv,html --copy-media --out D:\ViberExport
 py viber_export.py export --all --incremental --out D:\ViberExport
 ```

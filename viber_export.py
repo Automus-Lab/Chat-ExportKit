@@ -23,8 +23,8 @@ Usage (Windows):
   py viber_export.py info
   py viber_export.py list
   py viber_export.py export --all
-  py viber_export.py export --chat "Team Chat"
-  py viber_export.py export --chat "Team Chat" --since 2026-12-01 --format txt,jsonl
+  py viber_export.py export --chat "Group Name"
+  py viber_export.py export --chat "Group Name" --since 2026-12-01 --format txt,jsonl
 
 Exit codes: 0 ok, 1 error, 2 usage / not found.
 """
