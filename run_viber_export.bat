@@ -1,6 +1,6 @@
 @echo off
 rem Viber Export Tool - double-click runs "list"; pass arguments for more.
-rem Examples:  run_viber_export.bat export --chat MTW
+rem Examples:  run_viber_export.bat export --chat "Team Chat"
 setlocal
 cd /d "%~dp0"
 if "%~1"=="" (

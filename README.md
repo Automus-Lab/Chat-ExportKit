@@ -4,8 +4,7 @@ Version 1.3.8. Portable: download `ViberExportTool.exe` from Releases,
 double-click, tick chats, Export. No install.
 
 Read-only export of your own Viber Desktop history to plain txt,
-JSON Lines, CSV, and/or HTML. Built for all Viber export work (MTW/YGN group
-first, any chat after that).
+JSON Lines, CSV, and/or HTML. Built for all Viber export work (any chat).
 
 ## Features
 
@@ -67,8 +66,8 @@ fallback and command-line tool; both produce the same output format.
 py viber_export.py info
 py viber_export.py list
 py viber_export.py export --all
-py viber_export.py export --chat MTW
-py viber_export.py export --chat MTW --since 2026-12-01 --until 2026-12-31
+py viber_export.py export --chat "Team Chat"
+py viber_export.py export --chat "Team Chat" --since 2026-12-01 --until 2026-12-31
 py viber_export.py export --all --format txt,jsonl,csv,html --copy-media --out D:\ViberExport
 py viber_export.py export --all --incremental --out D:\ViberExport
 ```

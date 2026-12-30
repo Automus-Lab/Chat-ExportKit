@@ -1,12 +1,12 @@
 # Viber Export Tool — report
 
-Date: 2026-12-29. Author: Automus, for TZ. Version 1.3.1.
+Date: 2026-12-29. Author: Automus. Version 1.3.1.
 
 ## Verdict
 
-Working portable mini app, verified on TZ's real PC. Double-click
+Working portable mini app, verified on a real PC. Double-click
 `ViberExportTool.exe` (62 KB, no install, no Python, no bat), tick chats,
-click Export. TZ directed this codebase + report be sent to Orion.
+click Export. This codebase + report were shared for review.
 
 ## Why it exists
 
@@ -16,7 +16,7 @@ SID/username scheme on older profiles) and is not on disk. The phone
 "Email chat history" option is removed on current Viber. A third-party
 tool (viberdb) was statically analysed and rejected as oversized
 (web server/MCP/backup service, auto update-check on by default, decrypted
-cache left behind), so TZ chose his own tool for quality, customisation
+cache left behind), so the owner chose a custom tool for quality, customisation
 and safety, for all Viber export work.
 
 ## What it does
@@ -53,14 +53,14 @@ and safety, for all Viber export work.
   export, cross-thread regression, no-network assertion).
 - C# core: verified on a Linux harness against a synthetic encrypted
   profile; outputs match the Python format.
-- Real PC, 2026-12-29: profile loaded (246 chats, 77,666 messages,
+- Real PC, 2026-12-29: profile loaded (hundreds of chats, tens of thousands of messages,
   schema 83+, machine-id key); mini app exported 2 chats / 2,479
   messages, counts matching the earlier CLI export exactly.
 - Exe SHA256:
   `207d60475f9525b80fe3f20fd2bf283ee47e299e78e343326e77eabadf137b56`
   (unsigned; SmartScreen may warn on first run.)
 
-## Known limits / next steps (only if TZ asks)
+## Known limits / next steps (only if requested)
 
 - Media files not copied (placeholders + payload path in JSONL).
 - Schema 83+ reactions not exported yet.
