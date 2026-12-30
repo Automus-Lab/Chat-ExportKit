@@ -175,7 +175,7 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.5";
+        public const string Version = "1.3.6";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
         public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
             "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
@@ -1049,7 +1049,7 @@ namespace ViberExportTool
             // Reply/quote, forwarded, edited from Info JSON (B8).
             if (string.IsNullOrEmpty(info)) return;
             var q = Regex.Match(info,
-                "\"(quote|quoted|reply|replyto|quotedmessage|originalmessage)\"\\s*:\\s*(\{[^}]*\}|\"((?:\\\\.|[^\"\\\\])*)\")",
+                "\"(quote|quoted|reply|replyto|quotedmessage|originalmessage)\"\\s*:\\s*(\\{[^}]*\\}|\"((?:\\\\.|[^\"\\\\])*)\")",
                 RegexOptions.IgnoreCase);
             if (q.Success)
             {

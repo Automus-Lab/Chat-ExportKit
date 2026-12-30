@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.6
+- Fix C# compile error (regex escape) that broke v1.3.4/v1.3.5 Actions builds; release now also uploads standalone ViberExportTool.exe.
+
 ## 1.3.5
 - Keyword message search export, date presets (Last 30/90 days, This year), media-only export (implies copy media) in exe + Python UI; CLI --media-only.
 

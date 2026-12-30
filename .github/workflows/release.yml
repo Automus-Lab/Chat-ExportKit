@@ -42,4 +42,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
-          gh release create $tag "ChatExportKit-$tag.zip" "ChatExportKit-$tag.zip.sha256" --title "Chat Export Kit $tag" --generate-notes
+          Copy-Item build/ViberExportTool.exe .
+          gh release create $tag "ChatExportKit-$tag.zip" "ChatExportKit-$tag.zip.sha256" "ViberExportTool.exe" --title "Chat Export Kit $tag" --generate-notes
