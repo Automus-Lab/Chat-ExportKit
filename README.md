@@ -1,8 +1,23 @@
-# Viber Export Tool
+# Chat Export Kit — Viber Export Tool
+
+Version 1.3.7. Portable: download `ViberExportTool.exe` from Releases,
+double-click, tick chats, Export. No install.
 
 Read-only export of your own Viber Desktop history to plain txt,
 JSON Lines, CSV, and/or HTML. Built for all Viber export work (MTW/YGN group
 first, any chat after that).
+
+## Features
+
+- Formats: TXT, JSONL, CSV, HTML (photos/videos embedded in HTML)
+- Chat filter: All / Personal / Group / Community, plus name search
+- Copy media (photos/videos/files) into `media/<chat>/`, on by default in exe
+- Reactions, reply/quote, forwarded and edited markers
+- Keyword message search, date range with presets
+  (Last 30/90 days, This year), media-only export
+- Incremental export (only new messages), overwrite guard
+- CLI: `--copy-media`, `--media-only`, `--incremental`, `--search TEXT`,
+  `--since/--until YYYY-MM-DD`, `--overwrite`
 
 ## Safety design
 

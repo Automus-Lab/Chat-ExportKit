@@ -55,7 +55,7 @@ except Exception:  # pragma: no cover - tzdata missing on some Windows installs
 
     YANGON = timezone(timedelta(hours=6, minutes=30), name="Asia/Yangon")
 
-VERSION = "1.3.6"
+VERSION = "1.3.7"
 SQLITE_MAGIC = b"SQLite format 3\x00"
 NONCE_LEN = 12
 LOCK_BYTE = 0x4000_0000  # SQLite PENDING_BYTE; its page holds no data

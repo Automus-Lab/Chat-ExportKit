@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.7
+- Portable exe UI refined: two-row export options (no overlap), version in title, anchored search/filter. README updated; keyword/media-only tests added.
+
 ## 1.3.6
 - Fix C# compile error (regex escape) that broke v1.3.4/v1.3.5 Actions builds; release now also uploads standalone ViberExportTool.exe.
 

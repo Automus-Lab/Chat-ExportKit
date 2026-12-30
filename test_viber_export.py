@@ -424,5 +424,36 @@ class TestFixes131(unittest.TestCase):
             self.assertIn("media/my%20chat/a%20b.jpg", html_text)
 
 
+class TestFeatures135(unittest.TestCase):
+    def _export(self, tmp, **kw):
+        db = tmp / "plain.db"
+        make_history_db(db, schema83=True)
+        history = vx.History(db, owner_phone="959111111111")
+        try:
+            chats = [c for c in history.chats() if c.chat_id == 10]
+            profile = vx.Profile(db_path=db, phone="959111111111",
+                                 config_path=None)
+            decrypted = vx.DecryptedDb(
+                path=db, scheme="plain", backend="none",
+                layout=vx.Layout(4096, 0), wal_frames_applied=0)
+            return vx.export_chats(history, decrypted, profile, chats,
+                                   tmp / "out", ["txt"], **kw)
+        finally:
+            history.close()
+
+    def test_keyword_search(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self._export(Path(tmp), search="Install")
+            self.assertGreaterEqual(m["total_messages"], 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self._export(Path(tmp), search="no-such-word-xyz")
+            self.assertEqual(m["total_messages"], 0)
+
+    def test_media_only_keeps_photo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self._export(Path(tmp), media_only=True)
+            self.assertEqual(m["total_messages"], 1)  # photo only
+
+
 if __name__ == "__main__":
     unittest.main()

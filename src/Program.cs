@@ -50,7 +50,7 @@ namespace ViberExportTool
 
         public MainForm()
         {
-            Text = "Viber Export Tool";
+            Text = "Chat Export Kit - Viber Export Tool v" + Engine.Version;
             Width = 900; Height = 640;
             MinimumSize = new Size(740, 540);
             Font = new Font("Segoe UI", 9.5f);
@@ -58,7 +58,7 @@ namespace ViberExportTool
 
             var title = new Label
             {
-                Text = "Viber Export Tool",
+                Text = "Chat Export Kit",
                 Font = new Font("Segoe UI", 16f, FontStyle.Bold),
                 AutoSize = true, Location = new Point(10, 8)
             };
@@ -76,8 +76,10 @@ namespace ViberExportTool
             none.Click += (s, e) => SetAll(false);
             var searchLabel = new Label { Text = "Search:", Location = new Point(335, 52), AutoSize = true };
             _search.Location = new Point(390, 48); _search.Width = 240;
+            _search.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _search.TextChanged += (s, e) => RefreshRows();
             _kindFilter.Location = new Point(640, 48); _kindFilter.Width = 130;
+            _kindFilter.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _kindFilter.DropDownStyle = ComboBoxStyle.DropDownList;
             _kindFilter.Items.AddRange(new object[]
                 { "All chats", "Personal", "Group", "Community" });
@@ -104,32 +106,32 @@ namespace ViberExportTool
             };
             Controls.Add(_list);
 
-            var opts = new GroupBox { Text = "Export options", Height = 70 };
+            var opts = new GroupBox { Text = "Export options", Height = 76 };
             opts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            _fmtTxt.Location = new Point(10, 20); _fmtTxt.Width = 60;
-            _fmtJsonl.Location = new Point(76, 20); _fmtJsonl.Width = 70;
-            _fmtCsv.Location = new Point(152, 20); _fmtCsv.Width = 60;
-            _fmtHtml.Location = new Point(218, 20); _fmtHtml.Width = 70;
-            var sinceLabel = new Label { Text = "Since (YYYY-MM-DD):", Location = new Point(300, 23), AutoSize = true };
-            _since.Location = new Point(430, 20); _since.Width = 100;
-            var untilLabel = new Label { Text = "Until:", Location = new Point(545, 23), AutoSize = true };
-            _until.Location = new Point(585, 20); _until.Width = 100;
-            _copyMedia.Location = new Point(695, 20); _copyMedia.Width = 190;
-            _incremental.Location = new Point(695, 38); _incremental.Width = 110;
-            _mediaOnly.Location = new Point(805, 38); _mediaOnly.Width = 100;
-            var keywordLabel = new Label { Text = "Keyword:", Location = new Point(10, 41), AutoSize = true };
-            _keyword.Location = new Point(70, 38); _keyword.Width = 180;
-            var presetLabel = new Label { Text = "Preset:", Location = new Point(260, 41), AutoSize = true };
-            _preset.Location = new Point(310, 38); _preset.Width = 130;
+            _fmtTxt.Location = new Point(10, 22); _fmtTxt.Width = 55;
+            _fmtJsonl.Location = new Point(68, 22); _fmtJsonl.Width = 65;
+            _fmtCsv.Location = new Point(136, 22); _fmtCsv.Width = 55;
+            _fmtHtml.Location = new Point(194, 22); _fmtHtml.Width = 65;
+            var sinceLabel = new Label { Text = "Since:", Location = new Point(272, 25), AutoSize = true };
+            _since.Location = new Point(312, 22); _since.Width = 92;
+            var untilLabel = new Label { Text = "Until:", Location = new Point(412, 25), AutoSize = true };
+            _until.Location = new Point(448, 22); _until.Width = 92;
+            var presetLabel = new Label { Text = "Preset:", Location = new Point(552, 25), AutoSize = true };
+            _preset.Location = new Point(598, 22); _preset.Width = 125;
             _preset.DropDownStyle = ComboBoxStyle.DropDownList;
             _preset.Items.AddRange(new object[]
                 { "All time", "Last 30 days", "Last 90 days", "This year" });
             _preset.SelectedIndex = 0;
             _preset.SelectedIndexChanged += (s, e) => ApplyPreset();
+            var keywordLabel = new Label { Text = "Keyword:", Location = new Point(10, 51), AutoSize = true };
+            _keyword.Location = new Point(72, 48); _keyword.Width = 187;
+            _copyMedia.Location = new Point(272, 48); _copyMedia.Width = 185;
+            _incremental.Location = new Point(462, 48); _incremental.Width = 105;
+            _mediaOnly.Location = new Point(572, 48); _mediaOnly.Width = 151;
             opts.Controls.AddRange(new Control[]
-                { keywordLabel, _keyword, presetLabel, _preset, _mediaOnly });
-            opts.Controls.AddRange(new Control[]
-                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until, _copyMedia, _incremental });
+                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since,
+                  untilLabel, _until, presetLabel, _preset, keywordLabel,
+                  _keyword, _copyMedia, _incremental, _mediaOnly });
             Controls.Add(opts);
 
             var outLabel = new Label { Text = "Output folder:", AutoSize = true };
@@ -186,8 +188,8 @@ namespace ViberExportTool
             int w = ClientSize.Width, h = ClientSize.Height;
             _status.Location = new Point(w - _status.Width - 12, 16);
             _list.Width = w - 20;
-            _list.Height = h - 84 - 235;
-            opts.Location = new Point(10, h - 232);
+            _list.Height = h - 84 - 241;
+            opts.Location = new Point(10, h - 238);
             opts.Width = w - 20;
             outLabel.Location = new Point(10, h - 168);
             _outDir.Location = new Point(105, h - 172);
