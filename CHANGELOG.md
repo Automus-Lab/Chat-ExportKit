@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.9
+- Personal references cleaned; release workflow deletes older releases so only the current clean release remains.
+
 ## 1.3.8
 - Fix Export options group overlapping Output folder row (seen in real-PC screenshot).
 

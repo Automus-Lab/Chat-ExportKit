@@ -42,5 +42,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
+          # Remove older releases (they may contain outdated files);
+          # tags are kept.
+          gh release list --limit 100 --json tagName -q '.[].tagName' |
+            ForEach-Object {
+              if ($_ -ne $tag) { gh release delete $_ --yes }
+            }
           Copy-Item build/ViberExportTool.exe .
           gh release create $tag "ChatExportKit-$tag.zip" "ChatExportKit-$tag.zip.sha256" "ViberExportTool.exe" --title "Chat Export Kit $tag" --generate-notes
