@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.4
+- Exe parity 1-4: reactions (B6), reply/forwarded/edited markers (B8), incremental export with manifest carry-forward (C10), overwrite guard with confirm dialog (A3).
+
 ## 1.3.3
 - Chat list filter: All chats / Personal / Group / Community (exe + Python UI), combined with search.
 

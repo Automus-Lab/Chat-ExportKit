@@ -33,6 +33,7 @@ namespace ViberExportTool
         private readonly CheckBox _fmtCsv = new CheckBox { Text = "CSV" };
         private readonly CheckBox _fmtHtml = new CheckBox { Text = "HTML" };
         private readonly CheckBox _copyMedia = new CheckBox { Text = "Copy media (photos/files)", Checked = true };
+        private readonly CheckBox _incremental = new CheckBox { Text = "Incremental" };
         private readonly TextBox _since = new TextBox();
         private readonly TextBox _until = new TextBox();
         private readonly TextBox _outDir = new TextBox();
@@ -100,7 +101,7 @@ namespace ViberExportTool
             };
             Controls.Add(_list);
 
-            var opts = new GroupBox { Text = "Export options", Height = 52 };
+            var opts = new GroupBox { Text = "Export options", Height = 64 };
             opts.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             _fmtTxt.Location = new Point(10, 20); _fmtTxt.Width = 60;
             _fmtJsonl.Location = new Point(76, 20); _fmtJsonl.Width = 70;
@@ -111,8 +112,9 @@ namespace ViberExportTool
             var untilLabel = new Label { Text = "Until:", Location = new Point(545, 23), AutoSize = true };
             _until.Location = new Point(585, 20); _until.Width = 100;
             _copyMedia.Location = new Point(695, 20); _copyMedia.Width = 190;
+            _incremental.Location = new Point(695, 38); _incremental.Width = 110;
             opts.Controls.AddRange(new Control[]
-                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until, _copyMedia });
+                { _fmtTxt, _fmtJsonl, _fmtCsv, _fmtHtml, sinceLabel, _since, untilLabel, _until, _copyMedia, _incremental });
             Controls.Add(opts);
 
             var outLabel = new Label { Text = "Output folder:", AutoSize = true };
@@ -321,6 +323,17 @@ namespace ViberExportTool
                 return;
             }
             string outDir = _outDir.Text.Trim();
+            bool overwrite = false;
+            if (!_incremental.Checked && Directory.Exists(outDir) &&
+                File.Exists(Path.Combine(outDir, "manifest.json")))
+            {
+                var answer = MessageBox.Show(
+                    outDir + " already contains an export. Overwrite it?",
+                    "Viber Export Tool", MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning);
+                if (answer != DialogResult.Yes) return;
+                overwrite = true;
+            }
             SetBusy(true);
             Log("Exporting " + selected.Count + " chat(s) to " + outDir + " ...");
             try
@@ -335,7 +348,7 @@ namespace ViberExportTool
                             _progress.Value = index;
                         }));
                         Log("  " + chat.Name + ": " + count + " messages");
-                    }, _copyMedia.Checked));
+                    }, _copyMedia.Checked, _incremental.Checked, overwrite));
                 string done = "Exported " + result["total_messages"] +
                               " messages from " + result["chats_exported"] +
                               " chat(s) to:\n" + Path.GetFullPath(outDir);

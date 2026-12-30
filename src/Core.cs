@@ -152,6 +152,8 @@ namespace ViberExportTool
         public int Direction; public int TypeCode; public string Sender;
         public string SenderNumber; public string Text; public string PayloadPath;
         public string MediaFile = "";
+        public List<string> Reactions = new List<string>();
+        public string Quote = ""; public bool Forwarded; public bool Edited;
     }
 
     public class Profile
@@ -173,7 +175,7 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.3";
+        public const string Version = "1.3.4";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
         public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
             "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
@@ -662,8 +664,37 @@ namespace ViberExportTool
         public static Dictionary<string, object> ExportChats(
             OpenedHistory opened, List<Chat> chats, string outDir,
             List<string> formats, long? sinceMs, long? untilMs,
-            Action<Chat, int, int, int> progress, bool copyMedia = false)
+            Action<Chat, int, int, int> progress, bool copyMedia = false,
+            bool incremental = false, bool overwrite = false)
         {
+            string manifestPath = Path.Combine(outDir, "manifest.json");
+            var prevLast = new Dictionary<long, long>();
+            var prevEntries = new Dictionary<long, string>();
+            if (incremental && File.Exists(manifestPath))
+            {
+                try
+                {
+                    string old = File.ReadAllText(manifestPath);
+                    foreach (Match em in Regex.Matches(old,
+                        "\\{\"chat_id\":\\s*([0-9]+)[^}]*\\}"))
+                    {
+                        long cid = long.Parse(em.Groups[1].Value);
+                        var lm = Regex.Match(em.Value,
+                            "\"last_event_id\":\\s*([0-9]+)");
+                        prevLast[cid] = lm.Success ? long.Parse(lm.Groups[1].Value) : 0;
+                        prevEntries[cid] = em.Value;
+                    }
+                }
+                catch { prevLast.Clear(); prevEntries.Clear(); }
+            }
+            if (!overwrite && !incremental && Directory.Exists(outDir) &&
+                Directory.GetFiles(outDir).Any(f =>
+                    Path.GetFileName(f) == "manifest.json" ||
+                    new[] { ".txt", ".jsonl", ".csv", ".html" }.Contains(
+                        Path.GetExtension(f).ToLowerInvariant())))
+                throw new ExportException(
+                    outDir + " already contains export file(s). " +
+                    "Pick another folder, or confirm overwrite / incremental.");
             Directory.CreateDirectory(outDir);
             var manifestChats = new List<string>();
             long total = 0;
@@ -672,6 +703,9 @@ namespace ViberExportTool
             {
                 index++;
                 var messages = opened.History.Messages(chat.Id, sinceMs, untilMs);
+                long prevId;
+                if (incremental && prevLast.TryGetValue(chat.Id, out prevId))
+                    messages = messages.Where(m => m.EventId > prevId).ToList();
                 if (messages.Count > 0)
                 {
                     string baseName = SafeFilename(chat.Name, chat.Id);
@@ -709,11 +743,22 @@ namespace ViberExportTool
                         ", \"kind\": \"" + chat.Kind + "\"" +
                         ", \"messages\": " + messages.Count +
                         ", \"media_copied\": " + mediaCopied +
+                        ", \"last_event_id\": " +
+                            messages.Max(m => m.EventId) +
                         ", \"files\": [" + string.Join(", ",
                             files.Select(f => "\"" + JsonEscape(f) + "\"")) + "]}");
                     total += messages.Count;
                 }
+                else if (incremental && prevEntries.ContainsKey(chat.Id))
+                    manifestChats.Add(prevEntries[chat.Id]);
                 if (progress != null) progress(chat, messages.Count, index, chats.Count);
+            }
+            if (incremental)
+            {
+                var selectedIds = new HashSet<long>(chats.Select(c => c.Id));
+                foreach (var kv in prevEntries)
+                    if (!selectedIds.Contains(kv.Key))
+                        manifestChats.Add(kv.Value);
             }
             string sourceHash;
             using (var sha = SHA256.Create())
@@ -759,6 +804,24 @@ namespace ViberExportTool
             return null;
         }
 
+        private static string Markers(Message m)
+        {
+            var parts = new List<string>();
+            if (m.Forwarded) parts.Add("[Forwarded]");
+            if (!string.IsNullOrEmpty(m.Quote))
+                parts.Add("[Reply to: " + m.Quote + "]");
+            if (m.Edited) parts.Add("[Edited]");
+            if (m.Reactions.Count > 0)
+                parts.Add("[Reactions: " + string.Join(", ", m.Reactions) + "]");
+            return string.Join(" ", parts);
+        }
+
+        private static string MarkedText(Message m)
+        {
+            string markers = Markers(m);
+            return markers.Length > 0 ? (markers + " " + m.Text).Trim() : m.Text;
+        }
+
         private static void WriteTxt(string path, Chat chat, List<Message> messages)
         {
             var sb = new StringBuilder();
@@ -771,7 +834,7 @@ namespace ViberExportTool
             sb.AppendLine();
             foreach (var m in messages)
             {
-                string[] lines = (m.Text ?? "").Replace("\r\n", "\n").Split('\n');
+                string[] lines = MarkedText(m).Replace("\r\n", "\n").Split('\n');
                 sb.AppendLine("[" + YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
                               "] " + m.Sender + ": " + lines[0]);
                 for (int i = 1; i < lines.Length; i++) sb.AppendLine("    " + lines[i]);
@@ -801,7 +864,14 @@ namespace ViberExportTool
                   .Append(", \"type_code\": ").Append(m.TypeCode)
                   .Append(", \"text\": \"").Append(JsonEscape(m.Text)).Append("\"")
                   .Append(", \"payload_path\": \"").Append(JsonEscape(m.PayloadPath)).Append("\"")
-                  .Append(", \"media_file\": \"").Append(JsonEscape(m.MediaFile)).Append("\"}")
+                  .Append(", \"media_file\": \"").Append(JsonEscape(m.MediaFile)).Append("\"")
+                  .Append(", \"reactions\": [")
+                  .Append(string.Join(", ", m.Reactions.Select(
+                      r => "{\"reaction\": \"" + JsonEscape(r) + "\"}")))
+                  .Append("], \"quote\": \"").Append(JsonEscape(m.Quote)).Append("\"")
+                  .Append(", \"forwarded\": ").Append(m.Forwarded ? "true" : "false")
+                  .Append(", \"edited\": ").Append(m.Edited ? "true" : "false")
+                  .Append("}")
                   .AppendLine();
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
@@ -810,7 +880,7 @@ namespace ViberExportTool
         private static void WriteCsv(string path, Chat chat, List<Message> messages)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("time_yangon,sender,sender_number,direction,type,text,media_file");
+            sb.AppendLine("time_yangon,sender,sender_number,direction,type,text,reactions,media_file");
             foreach (var m in messages)
             {
                 string type;
@@ -819,7 +889,8 @@ namespace ViberExportTool
                 {
                     YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss"),
                     CsvField(m.Sender), CsvField(m.SenderNumber),
-                    m.Direction == 1 ? "out" : "in", type, CsvField(m.Text), CsvField(m.MediaFile)
+                    m.Direction == 1 ? "out" : "in", type, CsvField(MarkedText(m)),
+                    CsvField(string.Join(", ", m.Reactions)), CsvField(m.MediaFile)
                 }));
             }
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
@@ -872,7 +943,11 @@ namespace ViberExportTool
                     YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
                     "</span> <span class=\"s\">" + HtmlEscape(m.Sender) +
                     "</span><br>" +
-                    HtmlEscape(m.Text).Replace("\n", "<br>") +
+                    (string.IsNullOrEmpty(m.Quote) ? ""
+                        : "<div class=\"q\">" + HtmlEscape(m.Quote) + "</div>") +
+                    HtmlEscape(MarkedText(m)
+                        .Replace("[Reply to: " + m.Quote + "]", "").Trim())
+                        .Replace("\n", "<br>") +
                     MediaHtml(m.MediaFile) + "</div>");
             }
             sb.AppendLine("</body></html>");
@@ -890,6 +965,8 @@ namespace ViberExportTool
         private readonly Dictionary<string, string> _midNames =
             new Dictionary<string, string>();
         public string Schema { get; private set; }
+        private readonly Dictionary<string, List<string>> _reactions =
+            new Dictionary<string, List<string>>();
         public string OwnerName { get; private set; }
 
         public History(string dbPath, string ownerPhone)
@@ -905,6 +982,7 @@ namespace ViberExportTool
             var eventCols = _db.Query("PRAGMA table_info(Events)")
                 .Select(r => Convert.ToString(r["name"])).ToList();
             Schema = eventCols.Contains("MessageType") ? "83+" : "69";
+            LoadReactions(tables);
             OwnerName = "Me";
             foreach (var row in _db.Query(
                 "SELECT ContactID, Name, ClientName, Number, MID FROM Contact"))
@@ -921,6 +999,76 @@ namespace ViberExportTool
                     Regex.Replace(number, @"\D", "") == _ownerPhone && name.Length > 0)
                     OwnerName = name;
             }
+        }
+
+        private void LoadReactions(List<string> tables)
+        {
+            // Schema 83+ Reactions table; column names vary (B6).
+            if (!tables.Contains("Reactions")) return;
+            try
+            {
+                var cols = _db.Query("PRAGMA table_info(Reactions)")
+                    .Select(r => Convert.ToString(r["name"])).ToList();
+                Func<string[], string> pick = names => cols.FirstOrDefault(
+                    c => names.Contains(c.ToLowerInvariant()));
+                string refCol = pick(new[] { "eventid", "messageid",
+                    "eventtoken", "token", "msgtoken" });
+                string valCol = pick(new[] { "reaction", "emoji", "type",
+                    "value", "reactiontype" });
+                string whoCol = pick(new[] { "contactid", "mid",
+                    "memberid", "senderid" });
+                if (refCol == null || valCol == null) return;
+                string sel = refCol + " AS RefVal, " + valCol + " AS ReactVal" +
+                    (whoCol != null ? ", " + whoCol + " AS WhoVal" : "");
+                foreach (var row in _db.Query("SELECT " + sel + " FROM Reactions"))
+                {
+                    string key = Convert.ToString(row["RefVal"]);
+                    string entry = Convert.ToString(row["ReactVal"]);
+                    if (whoCol != null && row["WhoVal"] != null)
+                        entry += "\u0001" + Convert.ToString(row["WhoVal"]);
+                    List<string> list;
+                    if (!_reactions.TryGetValue(key, out list))
+                        _reactions[key] = list = new List<string>();
+                    if (!list.Contains(entry)) list.Add(entry);
+                }
+            }
+            catch { }
+        }
+
+        private static bool Truthy(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return false;
+            v = v.Trim().Trim('"').ToLowerInvariant();
+            return v == "true" || v == "1" || v == "yes";
+        }
+
+        private static void ParseMarkers(Message msg, string info)
+        {
+            // Reply/quote, forwarded, edited from Info JSON (B8).
+            if (string.IsNullOrEmpty(info)) return;
+            var q = Regex.Match(info,
+                "\"(quote|quoted|reply|replyto|quotedmessage|originalmessage)\"\\s*:\\s*(\{[^}]*\}|\"((?:\\\\.|[^\"\\\\])*)\")",
+                RegexOptions.IgnoreCase);
+            if (q.Success)
+            {
+                if (q.Groups[2].Value.StartsWith("{"))
+                {
+                    string t = InfoValue(q.Groups[2].Value, "text");
+                    if (t.Length == 0) t = InfoValue(q.Groups[2].Value, "body");
+                    if (t.Length == 0) t = InfoValue(q.Groups[2].Value, "Text");
+                    if (t.Length == 0) t = InfoValue(q.Groups[2].Value, "Body");
+                    msg.Quote = t;
+                }
+                else msg.Quote = Regex.Replace(q.Groups[3].Value, @"\\(.)", "$1");
+            }
+            var f = Regex.Match(info,
+                "\"(forwarded|isforwarded|forward)\"\\s*:\\s*(\"[^\"]*\"|true|false|[0-9]+)",
+                RegexOptions.IgnoreCase);
+            if (f.Success) msg.Forwarded = Truthy(f.Groups[2].Value);
+            var e = Regex.Match(info,
+                "\"(edited|isedited|edit|modified)\"\\s*:\\s*(\"[^\"]*\"|true|false|[0-9]+)",
+                RegexOptions.IgnoreCase);
+            if (e.Success) msg.Edited = Truthy(e.Groups[2].Value);
         }
 
         private static string Str(Dictionary<string, object> row, string key)
@@ -1033,6 +1181,18 @@ namespace ViberExportTool
                     PayloadPath = Str(row, "PayloadPath")
                 };
                 msg.Text = Render(msg, row);
+                ParseMarkers(msg, Str(row, "Info"));
+                foreach (string key in new[] { msg.EventId.ToString(), msg.Token })
+                {
+                    List<string> found;
+                    if (_reactions.TryGetValue(key, out found))
+                        foreach (string entry in found)
+                        {
+                            string reaction = entry.Split('\u0001')[0];
+                            if (!msg.Reactions.Contains(reaction))
+                                msg.Reactions.Add(reaction);
+                        }
+                }
                 outMessages.Add(msg);
             }
             return outMessages;
