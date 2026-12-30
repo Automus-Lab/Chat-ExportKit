@@ -1,0 +1,45 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (e.g. v1.3.1)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tests
+        run: python -m unittest test_viber_export -v
+      - name: Build exe
+        run: dotnet build src/ViberExportTool.csproj -c Release -o build
+      - name: Package
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          $dir = "ChatExportKit-$tag"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item build/ViberExportTool.exe, build/ViberExportTool.exe.config $dir
+          Copy-Item viber_export.py, viber_export_app.py, run_viber_export.bat, ViberExportTool.bat, README.md, CHANGELOG.md $dir
+          Compress-Archive $dir "$dir.zip"
+          (Get-FileHash "$dir.zip" -Algorithm SHA256).Hash + "  $dir.zip" | Out-File "$dir.zip.sha256" -Encoding ascii
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          gh release create $tag "ChatExportKit-$tag.zip" "ChatExportKit-$tag.zip.sha256" --title "Chat Export Kit $tag" --generate-notes
