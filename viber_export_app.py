@@ -135,7 +135,7 @@ class App(tk.Tk):
         out.pack(fill="x", **pad)
         ttk.Label(out, text="Output folder:").pack(side="left")
         default_out = Path.cwd() / (
-            "Viber_Export_" + datetime.now(core.YANGON).strftime("%Y%m%d_%H%M"))
+            "Viber_Export_" + datetime.now(core.EXPORT_TZ).strftime("%Y%m%d_%H%M"))
         self.out_var = tk.StringVar(value=str(default_out))
         ttk.Entry(out, textvariable=self.out_var).pack(
             side="left", fill="x", expand=True, padx=6)
@@ -304,7 +304,7 @@ class App(tk.Tk):
 
     def _apply_preset(self):
         from datetime import timedelta
-        now = datetime.now(core.YANGON)
+        now = datetime.now(core.EXPORT_TZ)
         preset = self.preset_var.get()
         if preset == "Last 30 days":
             since = now - timedelta(days=30)

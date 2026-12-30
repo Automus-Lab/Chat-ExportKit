@@ -46,16 +46,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-try:
-    from zoneinfo import ZoneInfo
+# Export times use the computer's local timezone.
+EXPORT_TZ = datetime.now().astimezone().tzinfo
 
-    YANGON = ZoneInfo("Asia/Yangon")
-except Exception:  # pragma: no cover - tzdata missing on some Windows installs
-    from datetime import timedelta
-
-    YANGON = timezone(timedelta(hours=6, minutes=30), name="Asia/Yangon")
-
-VERSION = "1.3.9"
+VERSION = "1.3.10"
 SQLITE_MAGIC = b"SQLite format 3\x00"
 NONCE_LEN = 12
 LOCK_BYTE = 0x4000_0000  # SQLite PENDING_BYTE; its page holds no data
@@ -1052,7 +1046,7 @@ class History:
 # --------------------------------------------------------------------------
 
 def fmt_dt(ts_ms: int) -> datetime:
-    return datetime.fromtimestamp(ts_ms / 1000, tz=YANGON)
+    return datetime.fromtimestamp(ts_ms / 1000, tz=EXPORT_TZ)
 
 
 _RESERVED = {"CON", "PRN", "AUX", "NUL"} | \
@@ -1112,7 +1106,7 @@ class _ChatWriters:
             if fmt == "csv":
                 f = path.open("w", encoding="utf-8-sig", newline="")
                 w = csv.writer(f)
-                w.writerow(["time_yangon", "sender", "sender_number",
+                w.writerow(["time_local", "sender", "sender_number",
                             "direction", "type", "text", "reactions",
                             "media_file"])
                 self.files[fmt] = (f, w)
@@ -1120,8 +1114,8 @@ class _ChatWriters:
                 f = path.open("w", encoding="utf-8")
                 f.write(f"Viber chat: {chat.name}\n"
                         f"Type: {chat.kind}   ChatID: {chat.chat_id}\n"
-                        f"Exported: {datetime.now(YANGON):%Y-%m-%d %H:%M} "
-                        "Asia/Yangon\n\n")
+                        f"Exported: {datetime.now(EXPORT_TZ):%Y-%m-%d %H:%M} "
+                        "local time\n\n")
                 self.files[fmt] = (f, None)
             elif fmt == "html":
                 f = path.open("w", encoding="utf-8")
@@ -1161,7 +1155,7 @@ class _ChatWriters:
                     "chat_id": chat.chat_id, "chat_name": chat.name,
                     "chat_kind": chat.kind, "event_id": msg.event_id,
                     "token": msg.token,
-                    "time_yangon": fmt_dt(msg.ts_ms).isoformat(),
+                    "time_local": fmt_dt(msg.ts_ms).isoformat(),
                     "ts_ms": msg.ts_ms,
                     "direction": "out" if msg.direction == 1 else "in",
                     "sender": msg.sender,
@@ -1317,7 +1311,7 @@ def open_history(args) -> tuple[History, DecryptedDb, tempfile.TemporaryDirector
 
 
 def _parse_date(value: str, end: bool = False) -> int:
-    dt = datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=YANGON)
+    dt = datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=EXPORT_TZ)
     if end:
         from datetime import timedelta
         dt += timedelta(days=1)
@@ -1488,7 +1482,7 @@ def export_chats(history, decrypted, profile, chats, out_dir, formats,
                 manifest_chats.append(entry)
     manifest = {
         "tool": "viber-export-tool", "version": VERSION,
-        "exported_at_yangon": datetime.now(YANGON).isoformat(),
+        "exported_at": datetime.now(EXPORT_TZ).isoformat(),
         "profile_phone": profile.phone, "schema": history.schema,
         "key_scheme": decrypted.scheme,
         "wal_frames_applied": decrypted.wal_frames_applied,
@@ -1509,7 +1503,7 @@ def cmd_export(args) -> int:
     try:
         chats = select_chats(history.chats(), args.chat, args.all)
         out_dir = Path(args.out) if args.out else Path(
-            "Viber_Export_" + datetime.now(YANGON).strftime("%Y%m%d_%H%M"))
+            "Viber_Export_" + datetime.now(EXPORT_TZ).strftime("%Y%m%d_%H%M"))
         overwrite = args.overwrite
         if (out_dir / "manifest.json").is_file() and not overwrite \
                 and not args.incremental:
@@ -1574,9 +1568,9 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("--format", default="txt,jsonl",
                         help="comma list: txt,jsonl,csv,html (default txt,jsonl)")
     export.add_argument("--since", metavar="YYYY-MM-DD",
-                        help="only messages on/after this Yangon date")
+                        help="only messages on/after this local date")
     export.add_argument("--until", metavar="YYYY-MM-DD",
-                        help="only messages on/before this Yangon date")
+                        help="only messages on/before this local date")
     export.add_argument("--search", metavar="TEXT",
                         help="only messages containing TEXT")
     export.add_argument("--include-empty", action="store_true",

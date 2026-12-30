@@ -241,7 +241,7 @@ namespace ViberExportTool
                 item.SubItems.Add(chat.Kind);
                 item.SubItems.Add(chat.MessageCount.ToString());
                 item.SubItems.Add(chat.LastTs > 0
-                    ? Engine.YangonTime(chat.LastTs).ToString("yyyy-MM-dd HH:mm") : "-");
+                    ? Engine.ExportTime(chat.LastTs).ToString("yyyy-MM-dd HH:mm") : "-");
                 _list.Items.Add(item);
             }
             _list.EndUpdate();
@@ -296,7 +296,7 @@ namespace ViberExportTool
         private void ApplyPreset()
         {
             var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
-                Engine.Yangon);
+                Engine.ExportTz);
             DateTime? since = _preset.SelectedIndex == 1 ? now.AddDays(-30)
                 : _preset.SelectedIndex == 2 ? now.AddDays(-90)
                 : _preset.SelectedIndex == 3
@@ -311,8 +311,8 @@ namespace ViberExportTool
             var dt = DateTime.ParseExact(text.Trim(), "yyyy-MM-dd",
                                          CultureInfo.InvariantCulture);
             if (end) dt = dt.AddDays(1);
-            var yangon = new DateTimeOffset(dt, TimeSpan.FromMinutes(390));
-            return yangon.ToUnixTimeMilliseconds();
+            var local = new DateTimeOffset(dt, Engine.ExportTz.GetUtcOffset(dt));
+            return local.ToUnixTimeMilliseconds();
         }
 
         private async void ExportSelected()

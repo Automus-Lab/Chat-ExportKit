@@ -175,15 +175,15 @@ namespace ViberExportTool
     // ------------------------------------------------------------ engine
     public static class Engine
     {
-        public const string Version = "1.3.9";
+        public const string Version = "1.3.10";
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("SQLite format 3\0");
-        public static readonly TimeZoneInfo Yangon = TimeZoneInfo.CreateCustomTimeZone(
-            "Asia/Yangon", TimeSpan.FromMinutes(390), "Asia/Yangon", "Asia/Yangon");
+        // Export times use the computer's local timezone.
+        public static readonly TimeZoneInfo ExportTz = TimeZoneInfo.Local;
 
-        public static DateTime YangonTime(long tsMs)
+        public static DateTime ExportTime(long tsMs)
         {
             var utc = DateTimeOffset.FromUnixTimeMilliseconds(tsMs).UtcDateTime;
-            return TimeZoneInfo.ConvertTimeFromUtc(utc, Yangon);
+            return TimeZoneInfo.ConvertTimeFromUtc(utc, ExportTz);
         }
 
         // ---- key derivation
@@ -768,9 +768,9 @@ namespace ViberExportTool
                 sourceHash = Hex(sha.ComputeHash(fs));
             string manifest =
                 "{\n  \"tool\": \"viber-export-tool\", \"version\": \"" + Version + "\",\n" +
-                "  \"exported_at_yangon\": \"" +
-                    TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Yangon)
-                        .ToString("yyyy-MM-ddTHH:mm:ss") + "+06:30\",\n" +
+                "  \"exported_at\": \"" +
+                    TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ExportTz)
+                        .ToString("yyyy-MM-ddTHH:mm:ss") + "\",\n" +
                 "  \"profile_phone\": \"" + JsonEscape(opened.Profile.Phone) + "\",\n" +
                 "  \"schema\": \"" + opened.Schema + "\",\n" +
                 "  \"key_scheme\": \"" + opened.Scheme + "\",\n" +
@@ -831,13 +831,13 @@ namespace ViberExportTool
             sb.AppendLine("Type: " + chat.Kind + "   ChatID: " + chat.Id);
             sb.AppendLine("Messages: " + messages.Count);
             sb.AppendLine("Exported: " +
-                TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Yangon)
-                    .ToString("yyyy-MM-dd HH:mm") + " Asia/Yangon");
+                TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ExportTz)
+                    .ToString("yyyy-MM-dd HH:mm") + " local time");
             sb.AppendLine();
             foreach (var m in messages)
             {
                 string[] lines = MarkedText(m).Replace("\r\n", "\n").Split('\n');
-                sb.AppendLine("[" + YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
+                sb.AppendLine("[" + ExportTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
                               "] " + m.Sender + ": " + lines[0]);
                 for (int i = 1; i < lines.Length; i++) sb.AppendLine("    " + lines[i]);
             }
@@ -856,8 +856,8 @@ namespace ViberExportTool
                   .Append(", \"chat_kind\": \"").Append(chat.Kind).Append("\"")
                   .Append(", \"event_id\": ").Append(m.EventId)
                   .Append(", \"token\": \"").Append(JsonEscape(m.Token)).Append("\"")
-                  .Append(", \"time_yangon\": \"")
-                  .Append(YangonTime(m.TsMs).ToString("yyyy-MM-ddTHH:mm:ss")).Append("+06:30\"")
+                  .Append(", \"time_local\": \"")
+                  .Append(ExportTime(m.TsMs).ToString("yyyy-MM-ddTHH:mm:ss")).Append("\"")
                   .Append(", \"ts_ms\": ").Append(m.TsMs)
                   .Append(", \"direction\": \"").Append(m.Direction == 1 ? "out" : "in").Append("\"")
                   .Append(", \"sender\": \"").Append(JsonEscape(m.Sender)).Append("\"")
@@ -882,14 +882,14 @@ namespace ViberExportTool
         private static void WriteCsv(string path, Chat chat, List<Message> messages)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("time_yangon,sender,sender_number,direction,type,text,reactions,media_file");
+            sb.AppendLine("time_local,sender,sender_number,direction,type,text,reactions,media_file");
             foreach (var m in messages)
             {
                 string type;
                 if (!TypeNames.TryGetValue(m.TypeCode, out type)) type = "type" + m.TypeCode;
                 sb.AppendLine(string.Join(",", new[]
                 {
-                    YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss"),
+                    ExportTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss"),
                     CsvField(m.Sender), CsvField(m.SenderNumber),
                     m.Direction == 1 ? "out" : "in", type, CsvField(MarkedText(m)),
                     CsvField(string.Join(", ", m.Reactions)), CsvField(m.MediaFile)
@@ -942,7 +942,7 @@ namespace ViberExportTool
                 sb.AppendLine("<div class=\"m" +
                     (m.Direction == 1 ? " out" : "") +
                     "\"><span class=\"t\">" +
-                    YangonTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
+                    ExportTime(m.TsMs).ToString("yyyy-MM-dd HH:mm:ss") +
                     "</span> <span class=\"s\">" + HtmlEscape(m.Sender) +
                     "</span><br>" +
                     (string.IsNullOrEmpty(m.Quote) ? ""

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.10
+- Public-ready cleanup: personal/internal references removed, internal reports removed, MIT license, SECURITY.md, disclaimer, SmartScreen note. Export times now use local timezone (time_local/exported_at fields).
+
 ## 1.3.9
 - Personal references cleaned; release workflow deletes older releases so only the current clean release remains.
 
@@ -26,7 +29,7 @@
 
 ## 1.3.1 (2026-12-29)
 
-Fixes from Automus independent verification of 1.3.0:
+Fixes from independent verification of 1.3.0:
 - C10: incremental manifest entries carry forward when a chat has no new
   messages (and for chats not selected), so `last_event_id` is not lost.
 - B8: string "false"/"no"/"0" markers no longer parse as True.

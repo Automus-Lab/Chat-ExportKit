@@ -1,6 +1,6 @@
 # Chat Export Kit — Viber Export Tool
 
-Version 1.3.9. Portable: download `ViberExportTool.exe` from Releases,
+Version 1.3.10. Portable: download `ViberExportTool.exe` from Releases,
 double-click, tick chats, Export. No install.
 
 Read-only export of your own Viber Desktop history to plain txt,
@@ -75,7 +75,7 @@ py viber_export.py export --all --incremental --out D:\ViberExport
 - Default output folder: `Viber_Export_YYYYMMDD_HHMM` in the current
   directory, one file per chat plus `manifest.json` (counts, schema, key
   scheme name, source SHA-256).
-- Times are Asia/Yangon. Txt is plain original format
+- Times are local time. Txt is plain original format
   (`[YYYY-MM-DD HH:MM:SS] Sender: message`); JSONL is the structured
   primary output. No LINE-format alignment is needed.
 - Copied profile from another PC: pass `--db`, `--config`, and
@@ -102,3 +102,12 @@ no-network-code assertion.
   (`build_exe.bat`); the Python version is v1.3.0.
 - If Viber changes its key scheme, `info` will report that no key opened
   the database and which schemes were tried.
+
+## Disclaimer
+
+Chat Export Kit is an independent tool for exporting your own Viber
+Desktop chat history from your own computer. It is not affiliated with,
+endorsed by, or sponsored by Viber or Rakuten. "Viber" is a trademark of
+its owner. Use only on data you own or have permission to export, and
+respect the privacy of other chat participants. Provided as-is, without
+warranty.
